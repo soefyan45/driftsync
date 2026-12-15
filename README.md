@@ -77,3 +77,16 @@ menu show its progress.
 `--hidden` starts in the tray without showing the window (used by autostart).
 Closing the window keeps the app running; quit from the tray menu. On Linux the tray
 icon opens its menu on click (AppIndicator), so the window is opened from "Open driftsync".
+
+## No credentials in git
+
+Google tokens and OAuth client secrets live only in rclone.conf (outside the repo).
+`.gitignore` excludes rclone.conf, `.env*`, key/certificate files, `*token*.json`,
+`client_secret*.json` and similar. A pre-commit hook also blocks commits whose staged
+files or added lines look like credentials (Google client secrets and tokens, private
+keys, GitHub tokens, long `secret=` values). It reports the file and pattern, never the
+value. Enable it once per clone:
+
+```bash
+./scripts/git-hooks/install.sh
+```

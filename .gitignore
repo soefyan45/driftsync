@@ -3,3 +3,41 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 *.log
+
+# ---- never commit credentials -------------------------------------------
+# rclone config holds Google OAuth tokens and client secrets
+rclone.conf
+*.rclone.conf
+.config/rclone/
+# environment and secret files
+.env
+.env.*
+!.env.example
+*.secret
+*.secrets
+secrets/
+secret.json
+secrets.json
+credentials
+credentials.json
+*credentials*.json
+client_secret*.json
+token.json
+*token*.json
+service-account*.json
+# keys and certificates (incl. Tauri updater signing keys)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+*.tauri.key
+# tool auth files
+.netrc
+.npmrc
+.git-credentials
+# local driftsync state copied in by mistake (logs, last runs)
+state.json

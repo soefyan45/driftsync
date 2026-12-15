@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Refuse commits that contain credentials. Install: scripts/git-hooks/install.sh
+# Checks staged file names and the added lines of the staged diff.
+set -euo pipefail
+
+fail=0
+
+# 1. File names that should never be committed.
+bad_names='(^|/)(rclone\.conf|\.env(\..*)?|\.netrc|\.npmrc|\.git-credentials|credentials(\.json)?|client_secret[^/]*\.json|[^/]*token[^/]*\.json|service-account[^/]*\.json|id_rsa[^/]*|id_ed25519[^/]*)$|\.(pem|key|p12|pfx|jks|keystore)$'
+names=$(git diff --cached --name-only --diff-filter=ACMR | grep -E "$bad_names" | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$names" ]; then
+  echo "pre-commit: refusing credential files:" >&2
+  echo "$names" | sed 's/^/  /' >&2
+  fail=1
+fi
+
+# 2. Secret-looking values in added lines (Google OAuth/API, tokens, private keys,
+#    rclone token blobs, generic key=value secrets with long values).
+patterns=(
+  'GOCSPX-[A-Za-z0-9_-]{10,}'
+  'ya29\.[A-Za-z0-9_-]{20,}'
+  '1//[0-9A-Za-z_-]{30,}'
+  'AIza[0-9A-Za-z_-]{30,}'
+  '[0-9]{8,}-[a-z0-9]{20,}\.apps\.googleusercontent\.com'
+  '"(access_token|refresh_token|id_token)"[[:space:]]*:[[:space:]]*"[^"]{16,}"'
+  '-----BEGIN [A-Z ]*PRIVATE KEY-----'
+  'gh[pousr]_[A-Za-z0-9]{30,}'
+  '(client_secret|api_key|apikey|secret_key|password|passwd|token)[[:space:]]*[:=][[:space:]]*["'"'"']?[A-Za-z0-9/+_.-]{24,}'
+)
+# Report file and pattern only, never the matching text.
+while IFS= read -r file; do
+  [ -n "$file" ] || continue
+  added=$(git diff --cached -U0 --diff-filter=ACMR -- "$file" | grep -E '^\+[^+]' || true)
+  [ -n "$added" ] || continue
+  for p in "${patterns[@]}"; do
+    if printf '%s\n' "$added" | grep -qE -- "$p"; then
+      echo "pre-commit: possible credential in $file (pattern: ${p:0:40})" >&2
+      fail=1
+    fi
+  done
+done < <(git diff --cached --name-only --diff-filter=ACMR)
+
+if [ "$fail" -ne 0 ]; then
+  echo "pre-commit: commit blocked. Remove the credential (keep it in rclone.conf / your keyring)." >&2
+  echo "pre-commit: if this is a false positive, review it and commit with --no-verify." >&2
+  exit 1
+fi
