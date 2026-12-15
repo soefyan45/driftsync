@@ -1,6 +1,6 @@
 [package]
 name = "driftsync"
-version = "0.1.0"
+version = "0.1.1"
 description = "Back up local folders to Google Drive with rclone"
 edition = "2021"
 license = "MIT"
