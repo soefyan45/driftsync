@@ -20,7 +20,7 @@ Screenshots use sample data (the dev-only mock backend, `src/dev-mock.js`).
 ## Install (Debian / Ubuntu / Zorin)
 
 ```bash
-sudo apt install ./driftsync_0.1.2_amd64.deb
+sudo apt install ./driftsync_0.1.3_amd64.deb
 ```
 
 Needs an rclone remote for Google Drive (`rclone config`, or add one in the app's
