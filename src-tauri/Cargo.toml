@@ -15,3 +15,8 @@ chrono = { version = "0.4", features = ["serde"] }
 
 [profile.release]
 strip = true
+
+# Already in Tauri's dependency tree; used to switch this app's GTK theme so the
+# title bar follows the chosen light/dark theme (see src/theme.rs).
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"

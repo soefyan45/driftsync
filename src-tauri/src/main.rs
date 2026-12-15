@@ -8,6 +8,7 @@ mod paths;
 mod runner;
 mod scheduler;
 mod state;
+mod theme;
 mod tray;
 
 use tauri::{AppHandle, Manager, RunEvent, State, WindowEvent};
@@ -165,6 +166,12 @@ fn open_url(url: String) -> Result<(), String> {
     accounts::open_url(&url)
 }
 
+/// "light", "dark" or "system": the title bar follows the app theme.
+#[tauri::command]
+fn set_window_theme(app: AppHandle, theme: String) -> Result<(), String> {
+    theme::apply(&app, &theme)
+}
+
 #[tauri::command]
 fn log_file(id: String) -> String {
     runner::log_path(&id).to_string_lossy().into_owned()
@@ -198,6 +205,7 @@ fn main() {
             rename_account,
             remove_account,
             open_url,
+            set_window_theme,
         ])
         .setup(move |app| {
             tray::build(app.handle())?;

@@ -1,183 +1,177 @@
 <script>
   import * as api from './api.js';
-  import Confirm from './Confirm.svelte';
-  import { bytes, duration, when, elapsed, versionLabel, percent } from './format.js';
+  import Icon from './Icon.svelte';
+  import { bytes, duration, when, versionLabel, percent, initial } from './format.js';
 
-  let { view, onEdit } = $props();
+  let { view, accounts = [], onEdit, onVersions, onLog } = $props();
 
-  const LABEL = { idle: 'Idle', syncing: 'Syncing…', restoring: 'Restoring…', failed: 'Failed' };
+  const pair = $derived(view.pair);
+  const busy = $derived(view.status === 'syncing' || view.status === 'restoring');
+  const failed = $derived(view.status === 'failed');
+  const p = $derived(view.progress);
+  const pct = $derived(percent(p));
+  const last = $derived(view.lastSync);
+  const restore = $derived(view.lastRestore);
 
-  let pair = $derived(view.pair);
-  let busy = $derived(view.status === 'syncing' || view.status === 'restoring');
-  let p = $derived(view.progress);
-  let pct = $derived(percent(p));
+  // gdrive:Pego-backup -> account gdrive + folder Pego-backup
+  const remote = $derived(pair.dest.includes(':') ? pair.dest.slice(0, pair.dest.indexOf(':')) : '');
+  const folder = $derived(remote ? pair.dest.slice(remote.length + 1) : pair.dest);
+  const accountIndex = $derived(accounts.findIndex((a) => a.remote === remote));
+  const account = $derived(accountIndex >= 0 ? accounts[accountIndex] : null);
 
-  let last = $derived(view.lastSync);
-  let restore = $derived(view.lastRestore);
+  const tone = $derived(busy ? 'sync' : failed ? 'fail' : last ? 'ok' : '');
+  const tileIcon = $derived(busy ? 'folder-sync' : failed ? 'folder-x' : last ? 'folder-check' : 'folder');
+  const badge = $derived(
+    view.status === 'syncing'
+      ? ['sync', 'refresh-cw', 'Syncing']
+      : view.status === 'restoring'
+        ? ['sync', 'archive-restore', 'Restoring']
+        : failed
+          ? ['fail', 'triangle-alert', 'Failed']
+          : last
+            ? ['ok', 'circle-check', 'Up to date']
+            : ['off', 'pause', 'Not run yet'],
+  );
+
+  const lastText = $derived.by(() => {
+    if (!last) return 'Never';
+    const t = when(last.started);
+    if (last.result === 'failed') return `${t} · failed`;
+    if (!last.files && !last.deletes) return `${t} · ${last.checks} files checked, nothing changed`;
+    return `${t} · ${last.files} files, ${bytes(last.bytes)}`;
+  });
+
+  // Show the last restore result for an hour after it finished.
+  const recentRestore = $derived(restore && Date.now() - new Date(restore.finished).getTime() < 3600_000 ? restore : null);
 
   let error = $state('');
-  let versions = $state(null); // null = not loaded
-  let loadingVersions = $state(false);
-  let restoreTarget = $state('');
-  let fileLog = $state('');
-  let askRestore = $state(null); // version waiting for confirmation
-
   async function run(fn) {
     error = '';
     try {
-      return await fn();
+      await fn();
     } catch (e) {
       error = String(e);
     }
   }
-
-  async function loadVersions() {
-    loadingVersions = true;
-    const v = await run(() => api.listVersions(pair.id));
-    versions = v ?? [];
-    loadingVersions = false;
-  }
-
-  async function doRestore(version) {
-    askRestore = null;
-    const t = await run(() => api.restoreVersion(pair.id, version));
-    if (t) restoreTarget = t;
-  }
-
-  async function loadFileLog() {
-    fileLog = (await run(() => api.readLog(pair.id, 400))) ?? '';
-  }
 </script>
 
-<section class="card" class:failed={view.status === 'failed'}>
-  <div class="card-head">
-    <div class="title">
-      <h2>{pair.name}</h2>
-      <span class="badge {view.status}">{LABEL[view.status]}</span>
-      {#if !pair.enabled}<span class="badge off">Schedule off</span>{/if}
+<section class="card">
+  <div class="card-top">
+    <span class="tile {tone}"><Icon name={tileIcon} size={20} /></span>
+    <div class="card-info">
+      <div class="name-row">
+        <h2>{pair.name}</h2>
+        <span class="badge {badge[0]}"><Icon name={badge[1]} size={14} spin={view.status === 'syncing'} />{badge[2]}</span>
+        {#if !pair.enabled}<span class="badge off"><Icon name="pause" size={14} />Schedule off</span>{/if}
+      </div>
+      <div class="route">
+        <Icon name="folder" size={13} />
+        <span class="mono">{pair.source}</span>
+        <span class="arrow"><Icon name="arrow-right" size={13} /></span>
+        {#if remote}
+          <span class="chip" title={`rclone remote ${remote}`}>
+            <span class="avatar" class:alt={accountIndex % 2 === 1} style="width: 15px; height: 15px; font-size: 9px">
+              {initial(account?.name ?? remote)}
+            </span>
+            {account?.name ?? remote}
+          </span>
+        {:else}
+          <Icon name="hard-drive" size={13} />
+        {/if}
+        <span class="mono">{folder}</span>
+        <span>· every {pair.intervalMin} min</span>
+      </div>
     </div>
-    <div class="buttons">
+    <div class="card-actions">
       {#if busy}
-        <button onclick={() => run(() => api.stopRun(pair.id))}>Stop</button>
+        <button class="btn btn-secondary" onclick={() => run(() => api.stopRun(pair.id))}><Icon name="square" size={15} />Stop</button>
+      {:else if failed}
+        <button class="btn btn-secondary" onclick={() => run(() => api.syncNow(pair.id))}><Icon name="refresh-cw" size={15} />Retry</button>
       {:else}
-        <button class="primary" onclick={() => run(() => api.syncNow(pair.id))}>Sync now</button>
+        <button class="btn btn-secondary" onclick={() => run(() => api.syncNow(pair.id))}><Icon name="refresh-cw" size={15} />Sync now</button>
       {/if}
-      <button onclick={onEdit}>Edit</button>
+      <button class="btn btn-icon" title="Edit pair" onclick={onEdit}><Icon name="pencil" size={15} /></button>
     </div>
   </div>
 
-  <p class="route">
-    <code>{pair.source}</code> → <code>{pair.dest}</code>
-    <span class="muted">· every {pair.intervalMin} min</span>
-  </p>
-
-  {#if error}<p class="error">{error}</p>{/if}
+  {#if error}
+    <div class="alert fail"><Icon name="triangle-alert" /><div class="body">{error}</div></div>
+  {/if}
 
   {#if busy}
     <div class="progress">
-      <div class="bar"><div class="fill" style="width: {pct}%"></div></div>
-      {#if p}
-        <div class="stats">
-          <span><b>{bytes(p.bytes)}</b> / {bytes(p.totalBytes)} ({pct.toFixed(0)}%)</span>
-          <span>{bytes(p.speed)}/s</span>
-          <span>ETA {p.eta == null ? '–' : duration(p.eta)}</span>
-          <span>files {p.transfers}/{p.totalTransfers}</span>
-          <span>checked {p.checks}/{p.totalChecks}</span>
-          {#if p.deletes}<span>moved to versions {p.deletes}</span>{/if}
-          <span class:error={p.errors > 0}>errors {p.errors}</span>
-          <span class="muted">{duration(p.elapsedTime)}</span>
+      {#if p && (p.totalBytes > 0 || p.totalChecks > 0)}
+        <div class="progress-numbers">
+          {#if p.totalBytes > 0}
+            <span><span class="big">{bytes(p.bytes)}</span><span class="of">of {bytes(p.totalBytes)} · {pct.toFixed(0)}%</span></span>
+          {:else}
+            <span><span class="big">{p.checks}</span><span class="of">of {p.totalChecks} files checked · {pct.toFixed(0)}%</span></span>
+          {/if}
+          <span class="rate">
+            {#if p.speed > 0}{bytes(p.speed)}/s ·{/if}
+            {#if p.eta != null}{duration(p.eta)} left ·{/if}
+            {p.transfers} of {p.totalTransfers} files
+            {#if p.errors}· <span style="color: var(--danger)">{p.errors} errors</span>{/if}
+          </span>
         </div>
+        <div class="bar"><span style="width: {pct}%"></span></div>
         {#if p.transferring?.length}
-          <ul class="transferring">
-            {#each p.transferring as t (t.name)}
-              <li>
-                <span class="name" title={t.name}>{t.name}</span>
-                <span class="mini"><span style="width: {t.percentage}%"></span></span>
-                <span class="muted">{t.percentage}% · {bytes(t.size)}</span>
-              </li>
-            {/each}
-          </ul>
+          <div class="files">
+            <ul>
+              {#each p.transferring.slice(0, 4) as t (t.name)}
+                <li>
+                  <span class="fname" title={t.name}>{t.name}</span>
+                  <span class="fpct">{t.percentage}% of {bytes(t.size)}</span>
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/if}
       {:else}
-        <p class="muted">Preparing…</p>
+        <div class="progress-numbers"><span class="rate">{view.status === 'restoring' ? 'Starting the restore…' : 'Comparing files with Drive…'}</span></div>
+        <div class="bar indeterminate"><span></span></div>
       {/if}
     </div>
   {/if}
 
-  <dl class="meta">
-    <dt>Last run</dt>
-    <dd>
-      {#if last}
-        {when(last.started)} ·
-        <span class="result {last.result}">{last.result === 'ok' ? 'succeeded' : 'failed'}</span>
-        · {last.files} files, {bytes(last.bytes)} · {elapsed(last.started, last.finished)}
-        {#if last.trigger === 'manual'}<span class="muted">(manual)</span>{/if}
-        {#if last.message}<div class:error={last.result === 'failed'} class="msg">{last.message}</div>{/if}
-      {:else}
-        <span class="muted">never</span>
-      {/if}
-    </dd>
-    <dt>Next run</dt>
-    <dd>{busy ? 'after this run' : view.nextRun ? when(view.nextRun) : '–'}</dd>
-    {#if restore}
-      <dt>Restore</dt>
-      <dd>
-        {versionLabel(restore.version)} ·
-        <span class="result {restore.result}">{restore.result === 'ok' ? 'succeeded' : 'failed'}</span>
-        {#if restore.result === 'ok' && restore.target}
-          · <button class="link" onclick={() => run(() => api.openPath(restore.target))}>open folder</button>
-        {/if}
-        {#if restore.message}<div class="msg error">{restore.message}</div>{/if}
-      </dd>
-    {/if}
-  </dl>
+  {#if failed && last?.message}
+    <div class="alert fail">
+      <Icon name="triangle-alert" />
+      <div class="body">
+        <strong>{last.message.startsWith('Refused:') ? 'Sync refused' : 'The last run failed'}</strong>
+        <span>{last.message.replace(/^Refused:\s*/, '')}</span>
+      </div>
+    </div>
+  {/if}
 
-  <details ontoggle={(e) => e.currentTarget.open && versions === null && loadVersions()}>
-    <summary>Versions &amp; restore</summary>
-    {#if restoreTarget}<p class="muted">Restoring to <code>{restoreTarget}</code></p>{/if}
-    {#if loadingVersions}
-      <p class="muted">Loading versions from Drive…</p>
-    {:else if versions}
-      <ul class="versions">
-        <li>
-          <span><b>Latest</b> <span class="muted">(contents of current)</span></span>
-          <button disabled={busy} onclick={() => (askRestore = 'current')}>Restore</button>
-        </li>
-        {#each versions as v (v)}
-          <li>
-            <span>{versionLabel(v)} <span class="muted">· {v}</span></span>
-            <button disabled={busy} onclick={() => (askRestore = v)}>Restore</button>
-          </li>
+  {#if recentRestore && !busy}
+    <div class="alert {recentRestore.result === 'ok' ? 'ok' : 'fail'}">
+      <Icon name={recentRestore.result === 'ok' ? 'circle-check' : 'triangle-alert'} />
+      <div class="body">
+        {#if recentRestore.result === 'ok'}
+          <span>Restored {recentRestore.version === 'current' ? 'the latest backup' : `the ${versionLabel(recentRestore.version)} version`} to <span class="mono">{recentRestore.target}</span></span>
         {:else}
-          <li class="muted">No old versions yet (they appear when files change or are deleted).</li>
-        {/each}
-      </ul>
-      <button class="link" onclick={loadVersions}>reload</button>
-      <p class="muted small">
-        A version folder holds the files replaced or deleted by the sync at that time, not a full copy.
-        Kept for {pair.keepDays} days.
-      </p>
-    {/if}
-  </details>
+          <strong>Restore failed</strong><span>{recentRestore.message}</span>
+        {/if}
+      </div>
+      {#if recentRestore.result === 'ok' && recentRestore.target}
+        <button class="btn-link small" onclick={() => run(() => api.openPath(recentRestore.target))}>Open folder</button>
+      {/if}
+    </div>
+  {/if}
 
-  <details>
-    <summary>Log {#if view.recent.length}<span class="muted">({view.recent.length})</span>{/if}</summary>
-    {#if view.recent.length}
-      <pre class="log">{view.recent.join('\n')}</pre>
-    {:else}
-      <p class="muted">No log for this run yet.</p>
-    {/if}
-    <button class="link" onclick={loadFileLog}>show log file</button>
-    {#if fileLog}<pre class="log">{fileLog}</pre>{/if}
-  </details>
+  <div class="card-foot">
+    <div class="meta first">
+      <span class="label">Last run</span>
+      <span class="value">{lastText}</span>
+    </div>
+    <div class="meta">
+      <span class="label">Next run</span>
+      <span class="value">{busy ? 'After this run' : !pair.enabled ? 'Schedule off' : view.nextRun ? when(view.nextRun) : '–'}</span>
+    </div>
+    <div class="foot-actions">
+      <button class="btn btn-ghost" onclick={onVersions}><Icon name="history" size={15} />Versions</button>
+      <button class="btn btn-ghost" onclick={onLog}><Icon name="scroll-text" size={15} />Log</button>
+    </div>
+  </div>
 </section>
-
-{#if askRestore}
-  <Confirm
-    message={`Restore ${askRestore === 'current' ? 'the latest copy (current)' : `version ${versionLabel(askRestore)}`} of ${pair.name}?`}
-    detail={`Files are copied to a new folder in ~/driftsync-restore/${pair.id}/. The source folder is not touched.`}
-    confirmLabel="Restore"
-    onConfirm={() => doRestore(askRestore)}
-    onCancel={() => (askRestore = null)}
-  />
-{/if}
