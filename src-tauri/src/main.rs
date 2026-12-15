@@ -7,6 +7,7 @@ mod config;
 mod paths;
 mod runner;
 mod scheduler;
+mod single;
 mod state;
 mod theme;
 mod tray;
@@ -179,6 +180,11 @@ fn log_file(id: String) -> String {
 
 fn main() {
     let hidden = std::env::args().any(|a| a == "--hidden");
+    // One instance per user: a second launch shows the running window and exits.
+    let listener = match single::acquire(hidden) {
+        single::Role::Primary(listener) => listener,
+        single::Role::Secondary => return,
+    };
     let shared = Shared::new(config::load());
 
     let app = tauri::Builder::default()
@@ -209,6 +215,7 @@ fn main() {
         ])
         .setup(move |app| {
             tray::build(app.handle())?;
+            single::serve(app.handle().clone(), listener);
             scheduler::spawn(app.handle().clone());
             if !hidden {
                 tray::show_main(app.handle());
