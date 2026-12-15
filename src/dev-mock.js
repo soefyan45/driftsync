@@ -33,13 +33,13 @@ const pairs = [
     recent: [],
   },
   {
-    pair: { id: 'docs', name: 'Documents (sample)', source: '/media/soefyan/D/Documents', dest: 'gdrive-work:Documents-backup', excludes: [], intervalMin: 60, maxDelete: 200, keepDays: 30, transfers: 4, requireGlob: null, extraLock: null, enabled: true },
+    pair: { id: 'docs', name: 'Documents (sample)', source: '/media/data/Documents', dest: 'gdrive-work:Documents-backup', excludes: [], intervalMin: 60, maxDelete: 200, keepDays: 30, transfers: 4, requireGlob: null, extraLock: null, enabled: true },
     status: 'failed',
     progress: null,
-    lastSync: { kind: 'sync', trigger: 'schedule', started: iso(30 * min), finished: iso(30 * min), result: 'failed', message: 'Refused: /media/soefyan/D/Documents does not exist', files: 0, bytes: 0, checks: 0, deletes: 0, errors: 0, version: null, target: null },
+    lastSync: { kind: 'sync', trigger: 'schedule', started: iso(30 * min), finished: iso(30 * min), result: 'failed', message: 'Refused: /media/data/Documents does not exist', files: 0, bytes: 0, checks: 0, deletes: 0, errors: 0, version: null, target: null },
     lastRestore: null,
     nextRun: new Date(now + 30 * min).toISOString(),
-    recent: ['Refused: /media/soefyan/D/Documents does not exist'],
+    recent: ['Refused: /media/data/Documents does not exist'],
   },
 ];
 
@@ -92,3 +92,21 @@ window.__TAURI_INTERNALS__ = {
     return h(args);
   },
 };
+
+// Screenshot helpers (dev only): ?theme=light|dark, ?tab=accounts, ?open=wizard|edit|versions
+const params = new URLSearchParams(location.search);
+const theme = params.get('theme');
+if (theme === 'light' || theme === 'dark') localStorage.setItem('theme', theme);
+const clickWhenReady = (selector, index = 0) => {
+  const t = setInterval(() => {
+    const el = document.querySelectorAll(selector)[index];
+    if (el) {
+      clearInterval(t);
+      el.click();
+    }
+  }, 100);
+};
+if (params.get('tab') === 'accounts') clickWhenReady('.tab', 1);
+if (params.get('open') === 'wizard') setTimeout(() => clickWhenReady('.header-tools .btn-primary'), 400);
+if (params.get('open') === 'edit') clickWhenReady('.card-actions .btn-icon', 1);
+if (params.get('open') === 'versions') clickWhenReady('.foot-actions .btn-ghost', 2);

@@ -38,6 +38,14 @@
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.png"
-    ]
+    ],
+    "linux": {
+      "deb": {
+        "depends": [
+          "rclone"
+        ]
+      }
+    },
+    "longDescription": "Backs up local folders to Google Drive on a schedule with rclone, from the tray, with live progress, dated versions and restore."
   }
 }

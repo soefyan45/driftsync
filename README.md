@@ -1,7 +1,30 @@
+<p align="center"><img src="docs/logo.png" width="96" alt="driftsync logo"></p>
+
 # driftsync
 
 Desktop app (Rust + Tauri v2 + Svelte) that backs up local folders to Google Drive
 (or any rclone remote) on a schedule, from the tray, with live progress.
+
+| Backups (light) | Backups (dark) |
+| --- | --- |
+| ![Backups, light](docs/screenshots/backups-light.png) | ![Backups, dark](docs/screenshots/backups-dark.png) |
+| **Google accounts** | **Add a Google account** |
+| ![Google accounts](docs/screenshots/accounts.png) | ![Add account wizard](docs/screenshots/add-account.png) |
+| **Versions & restore** | **Edit pair (dark)** |
+| ![Versions](docs/screenshots/versions.png) | ![Edit pair](docs/screenshots/edit-pair-dark.png) |
+
+<p align="center"><img src="docs/screenshots/phone-dark.png" width="260" alt="Narrow window"><br><sub>Narrow window, down to phone width</sub></p>
+
+Screenshots use sample data (the dev-only mock backend, `src/dev-mock.js`).
+
+## Install (Debian / Ubuntu / Zorin)
+
+```bash
+sudo apt install ./driftsync_0.1.0_amd64.deb
+```
+
+Needs an rclone remote for Google Drive (`rclone config`, or add one in the app's
+Google accounts tab).
 
 Transfers are done by **rclone**; the app never touches Google credentials. rclone's
 own config (`~/.config/rclone/rclone.conf`, e.g. remote `gdrive`) holds them.
