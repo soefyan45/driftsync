@@ -10,7 +10,13 @@
   let pair = $derived(view.pair);
   let busy = $derived(view.status === 'syncing' || view.status === 'restoring');
   let p = $derived(view.progress);
-  let pct = $derived(p && p.totalBytes > 0 ? Math.min(100, (p.bytes / p.totalBytes) * 100) : 0);
+  // Bytes when there is something to upload, otherwise the check pass (comparing files).
+  let pct = $derived(
+    !p ? 0
+    : p.totalBytes > 0 ? Math.min(100, (p.bytes / p.totalBytes) * 100)
+    : p.totalChecks > 0 ? Math.min(100, (p.checks / p.totalChecks) * 100)
+    : 0
+  );
   let last = $derived(view.lastSync);
   let restore = $derived(view.lastRestore);
 
