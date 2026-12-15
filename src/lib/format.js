@@ -16,13 +16,13 @@ export function duration(sec) {
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
   const s = sec % 60;
-  if (h) return `${h} jam ${m} mnt`;
-  if (m) return `${m} mnt ${s} dtk`;
-  return `${s} dtk`;
+  if (h) return `${h}h ${m}m`;
+  if (m) return `${m}m ${s}s`;
+  return `${s}s`;
 }
 
-const timeFmt = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
-const dateTimeFmt = new Intl.DateTimeFormat('id-ID', {
+const timeFmt = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const dateTimeFmt = new Intl.DateTimeFormat('en-GB', {
   day: 'numeric',
   month: 'short',
   hour: '2-digit',
@@ -40,12 +40,12 @@ export function elapsed(startIso, endIso) {
   return duration((new Date(endIso) - new Date(startIso)) / 1000);
 }
 
-/** "2026-12-14_2315" -> "14 Des 2026, 23.15" */
+/** "2026-12-14_2315" -> "14 Dec 2026, 23:15" */
 export function versionLabel(v) {
   const m = /^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/.exec(v);
   if (!m) return v;
   const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
-  return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
+  return new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
 }
 
 /** Progress percent: bytes when there is something to upload, otherwise the check pass. */

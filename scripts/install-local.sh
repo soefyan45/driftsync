@@ -23,7 +23,7 @@ cat >"$data/applications/driftsync.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=driftsync
-Comment=Backup folder ke Google Drive lewat rclone
+Comment=Back up folders to Google Drive with rclone
 Exec=$HOME/.local/bin/driftsync
 Icon=driftsync
 Terminal=false

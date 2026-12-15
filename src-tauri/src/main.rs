@@ -70,7 +70,7 @@ fn save_pair(app: AppHandle, pair: Pair) -> Result<Pair, String> {
 fn delete_pair(app: AppHandle, id: String) -> Result<(), String> {
     let shared = app.state::<Shared>();
     if shared.is_busy(&id) {
-        return Err("Pasangan sedang berjalan; hentikan dulu".into());
+        return Err("Pair is running; stop it first".into());
     }
     {
         let mut cfg = shared.config.lock().unwrap();
@@ -108,7 +108,7 @@ fn open_path(path: String) -> Result<(), String> {
     let p = std::path::PathBuf::from(&path);
     let allowed = p.starts_with(paths::restore_root()) || p.starts_with(paths::state_dir());
     if !allowed || !p.exists() {
-        return Err("path tidak diizinkan".into());
+        return Err("path not allowed".into());
     }
     runner::open_path(&p)
 }

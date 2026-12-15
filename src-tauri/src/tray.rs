@@ -1,5 +1,5 @@
 //! Tray icon (✓ / ⟳ / ⚠) drawn at run time, plus its menu.
-//! On Linux (AppIndicator) a left click opens the menu, so "Buka driftsync" is the
+//! On Linux (AppIndicator) a left click opens the menu, so "Open driftsync" is the
 //! way to show the window; the click handler still works on other platforms.
 use tauri::{
     image::Image,
@@ -36,10 +36,10 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let status = MenuItem::with_id(app, "status", &line, false, None::<&str>)?;
     *app.state::<Shared>().tray_text.lock().unwrap() = line;
     let sep0 = PredefinedMenuItem::separator(app)?;
-    let open = MenuItem::with_id(app, "open", "Buka driftsync", true, None::<&str>)?;
-    let sync_all = MenuItem::with_id(app, "sync_all", "Sync semua sekarang", true, None::<&str>)?;
+    let open = MenuItem::with_id(app, "open", "Open driftsync", true, None::<&str>)?;
+    let sync_all = MenuItem::with_id(app, "sync_all", "Sync all now", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
-    let quit = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&status, &sep0, &open, &sync_all, &sep, &quit])?;
     app.manage(StatusItem(status));
 

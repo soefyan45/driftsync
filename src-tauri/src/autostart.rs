@@ -19,7 +19,7 @@ pub fn set(on: bool) -> Result<bool, String> {
     }
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=driftsync\nComment=Backup folder ke Google Drive\nExec=\"{}\" --hidden\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=10\n",
+        "[Desktop Entry]\nType=Application\nName=driftsync\nComment=Back up folders to Google Drive\nExec=\"{}\" --hidden\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-GNOME-Autostart-Delay=10\n",
         exe.display()
     );
     fs::create_dir_all(file.parent().unwrap()).map_err(|e| e.to_string())?;

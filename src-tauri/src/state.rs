@@ -325,7 +325,7 @@ impl Shared {
                             };
                             format!("{}%{eta}", pr.percent())
                         }
-                        None => "menyiapkan…".to_string(),
+                        None => "preparing…".to_string(),
                     };
                     running.push(format!("{}: {verb}{detail}", p.name));
                 }
@@ -336,11 +336,11 @@ impl Shared {
         if !running.is_empty() {
             format!("⟳ {}", running.join(" | "))
         } else if !failed.is_empty() {
-            format!("⚠ Gagal: {}", failed.join(", "))
+            format!("⚠ Failed: {}", failed.join(", "))
         } else if cfg.pairs.is_empty() {
-            "Belum ada pasangan".into()
+            "No sync pairs yet".into()
         } else {
-            "✓ Semua backup terbaru".into()
+            "✓ All backups up to date".into()
         }
     }
 }

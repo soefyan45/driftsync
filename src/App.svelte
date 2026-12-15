@@ -31,14 +31,14 @@
 <header>
   <div class="brand">
     <h1>driftsync</h1>
-    <span class="muted">backup folder ke Google Drive lewat rclone</span>
+    <span class="muted">back up folders to Google Drive with rclone</span>
   </div>
   <div class="actions">
     <label class="toggle">
       <input type="checkbox" checked={autostart} onchange={toggleAutostart} />
-      Jalan saat login
+      Start at login
     </label>
-    <button class="primary" onclick={() => (editing = {})}>+ Pasangan</button>
+    <button class="primary" onclick={() => (editing = {})}>+ Add pair</button>
   </div>
 </header>
 
@@ -54,9 +54,9 @@
           <span>{percent(v.progress).toFixed(0)}%</span>
           {#if v.progress.speed > 0}<span class="muted">{bytes(v.progress.speed)}/s</span>{/if}
           {#if v.progress.eta != null}<span class="muted">ETA {duration(v.progress.eta)}</span>{/if}
-          <span class="muted">file {v.progress.transfers}/{v.progress.totalTransfers}</span>
+          <span class="muted">files {v.progress.transfers}/{v.progress.totalTransfers}</span>
         {:else}
-          <span class="muted">menyiapkan…</span>
+          <span class="muted">preparing…</span>
         {/if}
       </div>
     {/each}
@@ -72,8 +72,8 @@
     <PairCard {view} onEdit={() => (editing = view.pair)} />
   {:else}
     <div class="empty">
-      <p>Belum ada pasangan sinkron.</p>
-      <button class="primary" onclick={() => (editing = {})}>Tambah pasangan</button>
+      <p>No sync pairs yet.</p>
+      <button class="primary" onclick={() => (editing = {})}>Add pair</button>
     </div>
   {/each}
 </main>

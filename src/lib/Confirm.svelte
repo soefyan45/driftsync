@@ -1,6 +1,6 @@
 <script>
   // In-app replacement for window.confirm (the WebKitGTK one shows the page URL as title).
-  let { message, detail = '', confirmLabel = 'Lanjut', danger = false, onConfirm, onCancel } = $props();
+  let { message, detail = '', confirmLabel = 'Continue', danger = false, onConfirm, onCancel } = $props();
 </script>
 
 <div class="overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && onCancel()}>
@@ -9,7 +9,7 @@
     {#if detail}<p class="muted small">{detail}</p>{/if}
     <div class="dialog-actions">
       <span class="spacer"></span>
-      <button type="button" onclick={onCancel}>Batal</button>
+      <button type="button" onclick={onCancel}>Cancel</button>
       <button type="button" class={danger ? 'danger' : 'primary'} onclick={onConfirm}>{confirmLabel}</button>
     </div>
   </div>

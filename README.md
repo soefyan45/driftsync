@@ -50,7 +50,7 @@ cargo tauri build          # release binary + .deb
 ./scripts/install-local.sh # ~/.local/bin + launcher/icons (dock icon), no sudo
 ```
 
-Pairs added or edited in the window (`+ Pasangan` / `Ubah`) are saved to the config and
+Pairs added or edited in the window (`+ Add pair` / `Edit`) are saved to the config and
 scheduled right away; no restart needed. Do not edit `config.json` while the app runs (it
 keeps the config in memory and would overwrite the file on the next save).
 
@@ -59,4 +59,4 @@ menu show its progress.
 
 `--hidden` starts in the tray without showing the window (used by autostart).
 Closing the window keeps the app running; quit from the tray menu. On Linux the tray
-icon opens its menu on click (AppIndicator), so the window is opened from "Buka driftsync".
+icon opens its menu on click (AppIndicator), so the window is opened from "Open driftsync".

@@ -86,13 +86,13 @@ fn acquire_locks(pair: &Pair) -> Result<Vec<File>, String> {
             .truncate(false)
             .write(true)
             .open(&p)
-            .map_err(|e| format!("tidak bisa membuka lock {}: {e}", p.display()))?;
+            .map_err(|e| format!("cannot open lock {}: {e}", p.display()))?;
         match f.try_lock() {
             Ok(()) => held.push(f),
             Err(TryLockError::WouldBlock) => {
-                return Err(format!("proses lain sedang memegang {}", p.display()))
+                return Err(format!("another process holds {}", p.display()))
             }
-            Err(TryLockError::Error(e)) => return Err(format!("lock {} gagal: {e}", p.display())),
+            Err(TryLockError::Error(e)) => return Err(format!("lock {} failed: {e}", p.display())),
         }
     }
     Ok(held)
@@ -103,18 +103,18 @@ fn acquire_locks(pair: &Pair) -> Result<Vec<File>, String> {
 fn guard_source(pair: &Pair) -> Result<(), String> {
     let src = paths::expand(&pair.source);
     if !src.is_dir() {
-        return Err(format!("{} tidak ada", src.display()));
+        return Err(format!("{} does not exist", src.display()));
     }
     match &pair.require_glob {
         Some(g) => {
             if !glob_exists(&src, g) {
-                return Err(format!("{} tidak berisi {g}", src.display()));
+                return Err(format!("{} has no match for {g}", src.display()));
             }
         }
         None => {
             let empty = fs::read_dir(&src).map(|mut r| r.next().is_none()).unwrap_or(true);
             if empty {
-                return Err(format!("{} kosong", src.display()));
+                return Err(format!("{} is empty", src.display()));
             }
         }
     }
@@ -207,7 +207,7 @@ fn exec_rclone(app: &AppHandle, id: &str, args: &[String], log: &mut RunLog) -> 
         Err(e) => {
             return Outcome {
                 ok: false,
-                message: format!("rclone tidak bisa dijalankan: {e}"),
+                message: format!("cannot start rclone: {e}"),
                 stats: Progress::default(),
             }
         }
@@ -262,14 +262,14 @@ fn exec_rclone(app: &AppHandle, id: &str, args: &[String], log: &mut RunLog) -> 
         Some(Ok(s)) => Outcome {
             ok: false,
             message: if stopped {
-                "dihentikan".into()
+                "stopped".into()
             } else {
                 last_error.unwrap_or_else(|| format!("rclone keluar dengan {s}"))
             },
             stats,
         },
         Some(Err(e)) => Outcome { ok: false, message: e.to_string(), stats },
-        None => Outcome { ok: false, message: "proses rclone hilang".into(), stats },
+        None => Outcome { ok: false, message: "rclone process lost".into(), stats },
     }
 }
 
@@ -300,9 +300,9 @@ fn finish(app: &AppHandle, pair: &Pair, rec: RunRecord) {
 
 pub fn start_sync(app: &AppHandle, id: &str, trigger: &'static str) -> Result<(), String> {
     let shared = app.state::<Shared>();
-    let pair = shared.pair(id).ok_or("pasangan tidak ditemukan")?;
+    let pair = shared.pair(id).ok_or("pair not found")?;
     if !shared.try_begin(id, Status::Syncing) {
-        return Err("sedang berjalan".into());
+        return Err("already running".into());
     }
     state::emit(app);
     let app = app.clone();
@@ -320,15 +320,15 @@ fn run_sync(app: &AppHandle, pair: Pair, trigger: &str) {
         Ok(l) => l,
         Err(msg) => {
             log.line(&format!("skip: {msg}"));
-            app.state::<Shared>().push_recent(&pair.id, format!("Dilewati: {msg}"));
+            app.state::<Shared>().push_recent(&pair.id, format!("Skipped: {msg}"));
             finish(app, &pair, record("sync", trigger, started, "skipped", msg, &none));
             return;
         }
     };
     if let Err(msg) = guard_source(&pair) {
         log.line(&format!("refuse: {msg}"));
-        app.state::<Shared>().push_recent(&pair.id, format!("Ditolak: {msg}"));
-        finish(app, &pair, record("sync", trigger, started, "failed", format!("Ditolak: {msg}"), &none));
+        app.state::<Shared>().push_recent(&pair.id, format!("Refused: {msg}"));
+        finish(app, &pair, record("sync", trigger, started, "failed", format!("Refused: {msg}"), &none));
         return;
     }
 
@@ -362,11 +362,11 @@ fn run_sync(app: &AppHandle, pair: Pair, trigger: &str) {
 
     let mut message = String::new();
     match prune(app, &pair, &mut log) {
-        Ok(n) if n > 0 => message = format!("{n} versi lama dihapus"),
+        Ok(n) if n > 0 => message = format!("{n} old version(s) removed"),
         Ok(_) => {}
         Err(e) => {
             log.line(&format!("prune failed: {e}"));
-            message = format!("Prune gagal: {e}");
+            message = format!("Prune failed: {e}");
         }
     }
     let mut rec = record("sync", trigger, started, "ok", message, &out.stats);
@@ -409,7 +409,7 @@ fn prune(app: &AppHandle, pair: &Pair, log: &mut RunLog) -> Result<usize, String
                 log.line(&format!("pruned versions/{name}"));
                 n += 1;
             } else {
-                return Err(format!("purge versions/{name} gagal ({st})"));
+                return Err(format!("purge versions/{name} failed ({st})"));
             }
         }
     }
@@ -421,18 +421,18 @@ fn prune(app: &AppHandle, pair: &Pair, log: &mut RunLog) -> Result<usize, String
 /// Dated version folders on the remote, newest first.
 pub fn list_versions(app: &AppHandle, id: &str) -> Result<Vec<String>, String> {
     let shared = app.state::<Shared>();
-    let pair = shared.pair(id).ok_or("pasangan tidak ditemukan")?;
+    let pair = shared.pair(id).ok_or("pair not found")?;
     let out = Command::new(shared.rclone())
         .args(["lsf", "--dirs-only", &join_remote(&pair.dest, "versions")])
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("rclone tidak bisa dijalankan: {e}"))?;
+        .map_err(|e| format!("cannot start rclone: {e}"))?;
     if !out.status.success() {
         let err = String::from_utf8_lossy(&out.stderr);
         if err.contains("directory not found") {
             return Ok(Vec::new());
         }
-        return Err(err.lines().last().unwrap_or("rclone lsf gagal").to_string());
+        return Err(err.lines().last().unwrap_or("rclone lsf failed").to_string());
     }
     let mut v: Vec<String> = String::from_utf8_lossy(&out.stdout)
         .lines()
@@ -447,10 +447,10 @@ pub fn list_versions(app: &AppHandle, id: &str) -> Result<Vec<String>, String> {
 /// Never writes into the source folder.
 pub fn start_restore(app: &AppHandle, id: &str, version: &str) -> Result<String, String> {
     if version != "current" && !is_version_name(version) {
-        return Err("nama versi tidak valid".into());
+        return Err("invalid version name".into());
     }
     let shared = app.state::<Shared>();
-    let pair = shared.pair(id).ok_or("pasangan tidak ditemukan")?;
+    let pair = shared.pair(id).ok_or("pair not found")?;
     let folder = if version == "current" {
         format!("current_{}", Local::now().format("%Y-%m-%d_%H%M"))
     } else {
@@ -458,7 +458,7 @@ pub fn start_restore(app: &AppHandle, id: &str, version: &str) -> Result<String,
     };
     let target = paths::restore_root().join(&pair.id).join(folder);
     if !shared.try_begin(id, Status::Restoring) {
-        return Err("sedang berjalan".into());
+        return Err("already running".into());
     }
     state::emit(app);
     let (app, version, t) = (app.clone(), version.to_string(), target.clone());
@@ -502,7 +502,7 @@ fn run_restore(app: &AppHandle, pair: Pair, version: String, target: PathBuf) {
 pub fn stop(app: &AppHandle, id: &str) -> Result<(), String> {
     let shared = app.state::<Shared>();
     let mut children = shared.children.lock().unwrap();
-    let child = children.get_mut(id).ok_or("tidak ada proses yang berjalan")?;
+    let child = children.get_mut(id).ok_or("nothing is running")?;
     shared.stopping.lock().unwrap().insert(id.to_string());
     child.kill().map_err(|e| e.to_string())
 }

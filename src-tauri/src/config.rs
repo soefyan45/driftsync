@@ -128,26 +128,26 @@ pub fn clean(mut p: Pair, existing: &[Pair]) -> Result<Pair, String> {
     p.require_glob = p.require_glob.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     p.extra_lock = p.extra_lock.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
     if p.name.is_empty() {
-        return Err("Nama wajib diisi".into());
+        return Err("Name is required".into());
     }
     if !paths::expand(&p.source).is_absolute() {
-        return Err("Folder sumber harus path absolut (atau diawali ~/)".into());
+        return Err("Source folder must be an absolute path (or start with ~/)".into());
     }
     if p.dest.is_empty() {
-        return Err("Tujuan wajib diisi, mis. gdrive:Backup-saya".into());
+        return Err("Destination is required, e.g. gdrive:My-backup".into());
     }
     if p.interval_min == 0 {
-        return Err("Interval minimal 1 menit".into());
+        return Err("Interval must be at least 1 minute".into());
     }
     if p.max_delete == 0 {
-        return Err("Max delete minimal 1".into());
+        return Err("Max delete must be at least 1".into());
     }
     if p.transfers == 0 {
         p.transfers = 4;
     }
     // Two pairs writing to the same destination would fight over `current`.
     if let Some(other) = existing.iter().find(|o| o.id != p.id && o.dest == p.dest) {
-        return Err(format!("Tujuan sudah dipakai pasangan \"{}\"", other.name));
+        return Err(format!("Destination is already used by pair \"{}\"", other.name));
     }
     if p.id.is_empty() {
         p.id = unique_id(&p.name, existing);

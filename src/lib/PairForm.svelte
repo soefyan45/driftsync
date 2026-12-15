@@ -66,62 +66,62 @@
 
 <div class="overlay" role="presentation" onclick={(e) => e.target === e.currentTarget && onClose()}>
   <form class="dialog" onsubmit={save}>
-    <h2>{isNew ? 'Pasangan baru' : `Ubah ${pair.name}`}</h2>
+    <h2>{isNew ? 'New pair' : `Edit ${pair.name}`}</h2>
 
-    <label>Nama <input bind:value={f.name} required /></label>
+    <label>Name <input bind:value={f.name} required /></label>
     <label>
-      Folder sumber
-      <input bind:value={f.source} placeholder="~/Pego" required />
+      Source folder
+      <input bind:value={f.source} placeholder="~/Documents" required />
     </label>
     <label>
-      Tujuan rclone
-      <input bind:value={f.dest} list="remotes" placeholder="gdrive:Nama-backup" required />
-      <span class="hint">File masuk ke <code>tujuan/current</code>, versi lama ke <code>tujuan/versions/</code>.</span>
+      rclone destination
+      <input bind:value={f.dest} list="remotes" placeholder="gdrive:My-backup" required />
+      <span class="hint">Files go to <code>destination/current</code>, old versions to <code>destination/versions/</code>.</span>
     </label>
     <datalist id="remotes">
       {#each remotes as r (r)}<option value={r}></option>{/each}
     </datalist>
     <label>
-      Exclude (satu pola per baris)
-      <textarea bind:value={f.excludes} rows="4" placeholder="/downloads/**"></textarea>
+      Excludes (one pattern per line)
+      <textarea bind:value={f.excludes} rows="4" placeholder="*.tmp"></textarea>
     </label>
 
     <div class="grid">
-      <label>Interval (menit) <input type="number" min="1" bind:value={f.intervalMin} /></label>
+      <label>Interval (minutes) <input type="number" min="1" bind:value={f.intervalMin} /></label>
       <label>Max delete <input type="number" min="1" bind:value={f.maxDelete} /></label>
-      <label>Simpan versi (hari) <input type="number" min="0" bind:value={f.keepDays} /></label>
-      <label>Transfer paralel <input type="number" min="1" max="16" bind:value={f.transfers} /></label>
+      <label>Keep versions (days) <input type="number" min="0" bind:value={f.keepDays} /></label>
+      <label>Parallel transfers <input type="number" min="1" max="16" bind:value={f.transfers} /></label>
     </div>
 
     <label>
-      Wajib ada (glob, opsional)
+      Required match (glob, optional)
       <input bind:value={f.requireGlob} placeholder="*/project.json" />
-      <span class="hint">Sync ditolak kalau pola ini tidak ditemukan di sumber. Kosong = sumber cukup tidak kosong.</span>
+      <span class="hint">Sync is refused if this pattern matches nothing in the source. Empty = the source only has to be non-empty.</span>
     </label>
     <label>
-      Lock tambahan (opsional)
-      <input bind:value={f.extraLock} placeholder="~/.local/state/pego-backup/lock" />
+      Extra lock file (optional)
+      <input bind:value={f.extraLock} placeholder="(none)" />
     </label>
-    <label class="toggle"><input type="checkbox" bind:checked={f.enabled} /> Jadwal aktif</label>
+    <label class="toggle"><input type="checkbox" bind:checked={f.enabled} /> Schedule enabled</label>
 
     {#if error}<p class="error">{error}</p>{/if}
 
     <div class="dialog-actions">
       {#if !isNew}
-        <button type="button" class="danger" disabled={busy} onclick={() => (askDelete = true)}>Hapus</button>
+        <button type="button" class="danger" disabled={busy} onclick={() => (askDelete = true)}>Delete</button>
       {/if}
       <span class="spacer"></span>
-      <button type="button" onclick={onClose}>Batal</button>
-      <button type="submit" class="primary" disabled={saving}>Simpan</button>
+      <button type="button" onclick={onClose}>Cancel</button>
+      <button type="submit" class="primary" disabled={saving}>Save</button>
     </div>
   </form>
 </div>
 
 {#if askDelete}
   <Confirm
-    message={`Hapus pasangan "${pair.name}"?`}
-    detail="Hanya pengaturannya yang dihapus. Backup di Drive tetap ada."
-    confirmLabel="Hapus"
+    message={`Delete pair "${pair.name}"?`}
+    detail="Only the settings are removed. The backup on Drive stays."
+    confirmLabel="Delete"
     danger
     onConfirm={remove}
     onCancel={() => (askDelete = false)}
