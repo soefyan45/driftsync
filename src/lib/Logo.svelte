@@ -1,32 +1,41 @@
 <script>
-  // driftsync logo: a whale tail under a cloud. Same drawing as
-  // src-tauri/icons/icon.svg; below 32 px the simplified icon-small.svg version.
+  // driftsync logo: a whale tail under a cloud, entering a deep-sea blue. Same drawing
+  // as src-tauri/icons/icon.svg; below 32 px the simplified icon-small.svg version.
   let { size = 34 } = $props();
   const small = $derived(size < 32);
+  // Unique gradient id per instance (several logos can be on one page).
+  const gid = `sea-${Math.random().toString(36).slice(2, 8)}`;
 </script>
 
 <svg width={size} height={size} viewBox="0 0 160 160" aria-label="driftsync" role="img" class="icon">
-  <rect width="160" height="160" rx="36" fill="#2F6FDB" />
+  <defs>
+    <linearGradient id={gid} x1="0" y1="0" x2="0" y2="160" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1D5FB8" />
+      <stop offset="0.55" stop-color="#123F86" />
+      <stop offset="1" stop-color="#081C3F" />
+    </linearGradient>
+  </defs>
+  <rect width="160" height="160" rx="36" fill="url(#{gid})" />
   {#if small}
     <g fill="#FFFFFF">
-      <circle cx="64" cy="46" r="15" />
-      <circle cx="84" cy="38" r="19" />
-      <circle cx="101" cy="48" r="13" />
-      <rect x="50" y="44" width="62" height="18" rx="9" />
-      <path d="M 80 92 C 72 82 56 78 34 68 C 36 88 52 99 69 101 L 70 114 L 90 114 L 91 101 C 108 99 124 88 126 68 C 104 78 88 82 80 92 Z" />
+      <circle cx="58" cy="46" r="13" />
+      <circle cx="80" cy="36" r="20" />
+      <circle cx="102" cy="45" r="14" />
+      <rect x="58" y="40" width="44" height="19" />
+      <path d="M 80 96 C 75 86 60 77 32 70 C 38 90 55 101 71 105 L 70.5 112 Q 80 110 89.5 112 L 89 105 C 105 101 122 90 128 70 C 100 77 85 86 80 96 Z" />
     </g>
-    <path d="M 30 124 Q 42.5 114 55 124 T 80 124 T 105 124 T 130 124" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="12" />
+    <path d="M 28 126 Q 41.5 117 55 126 T 80 126 T 105 126 T 132 126" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="12" />
   {:else}
     <g fill="#FFFFFF">
-      <circle cx="66" cy="47" r="12" />
-      <circle cx="82" cy="39" r="16" />
-      <circle cx="97" cy="48" r="11" />
-      <rect x="54" y="45" width="54" height="14" rx="7" />
-      <path d="M 80 89 C 73 79 58 76 40 68 C 42 85 56 95 71 97 L 72 108 L 88 108 L 89 97 C 104 95 118 85 120 68 C 102 76 87 79 80 89 Z" />
+      <circle cx="62" cy="46" r="10" />
+      <circle cx="80" cy="38" r="16" />
+      <circle cx="98" cy="45" r="11" />
+      <rect x="62" y="40" width="36" height="16" />
+      <path d="M 80 90 C 76 82 64 74 42 68 C 47 84 60 94 73 98 L 72.5 103.5 Q 80 101.5 87.5 103.5 L 87 98 C 100 94 113 84 118 68 C 96 74 84 82 80 90 Z" />
     </g>
     <g fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-width="7">
-      <path d="M 34 114 Q 45.5 108 57 114 T 80 114 T 103 114 T 126 114" />
-      <path d="M 48 130 Q 59 124 70 130 T 92 130 T 114 130" />
+      <path d="M 30 114 Q 40 108 50 114 T 70 114 T 90 114 T 110 114 T 130 114" />
+      <path d="M 50 130 Q 60 136 70 130 T 90 130 T 110 130" />
     </g>
   {/if}
 </svg>
