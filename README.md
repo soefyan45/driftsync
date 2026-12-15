@@ -30,6 +30,23 @@ rclone sync <source> <dest>/current \
 **Restore** copies a version folder (or `current`) to
 `~/driftsync-restore/<id>/<version>/` and opens it; the source folder is never written.
 
+## Google accounts
+
+Each Google account is an rclone remote of type `drive`; a pair's destination is
+`<remote>:<folder>`. The Google accounts tab lists them (`rclone listremotes`), shows
+storage (`rclone about`) and adds new ones:
+
+- own OAuth client: `rclone config create <remote> drive scope=… client_id=… client_secret=…`
+- rclone's shared client: the same without client id/secret (often rate limited)
+- reuse a client: `rclone config copy <existing> <remote>` then
+  `rclone config update <remote> scope=…`, which runs the sign-in for the new account
+- sign in again: `rclone config reconnect <remote>:`
+
+Sign-in always happens on Google's page in the browser (rclone's local redirect on
+127.0.0.1:53682). Tokens and client secrets live only in rclone.conf; driftsync stores
+just a label, the scope and the client kind. If the Google Cloud project's OAuth consent
+screen is in Testing, Google expires the sign-in after 7 days: publish the app.
+
 ## Files
 
 | Path | What |
