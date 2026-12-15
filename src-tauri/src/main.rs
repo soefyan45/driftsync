@@ -1,6 +1,7 @@
 // Prevents an extra console window on Windows in release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod accounts;
 mod autostart;
 mod config;
 mod paths;
@@ -114,6 +115,57 @@ fn open_path(path: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn list_accounts(app: AppHandle) -> Result<Vec<accounts::AccountView>, String> {
+    tauri::async_runtime::spawn_blocking(move || accounts::list(&app)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn account_about(app: AppHandle, remote: String) -> Result<accounts::About, String> {
+    tauri::async_runtime::spawn_blocking(move || accounts::about(&app, &remote))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn add_account(app: AppHandle, account: accounts::NewAccount) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || accounts::start_add(&app, account))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn reconnect_account(app: AppHandle, remote: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || accounts::start_reconnect(&app, &remote))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+fn cancel_auth(app: AppHandle) {
+    accounts::cancel(&app)
+}
+
+#[tauri::command]
+fn rename_account(app: AppHandle, remote: String, name: String) -> Result<(), String> {
+    accounts::rename(&app, &remote, &name)?;
+    state::emit(&app);
+    Ok(())
+}
+
+#[tauri::command]
+async fn remove_account(app: AppHandle, remote: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || accounts::remove(&app, &remote))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Only the rclone sign-in link and the Google Cloud Console.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    accounts::open_url(&url)
+}
+
+#[tauri::command]
 fn log_file(id: String) -> String {
     runner::log_path(&id).to_string_lossy().into_owned()
 }
@@ -138,6 +190,14 @@ fn main() {
             set_autostart,
             open_path,
             log_file,
+            list_accounts,
+            account_about,
+            add_account,
+            reconnect_account,
+            cancel_auth,
+            rename_account,
+            remove_account,
+            open_url,
         ])
         .setup(move |app| {
             tray::build(app.handle())?;
@@ -164,6 +224,7 @@ fn main() {
                 api.prevent_exit();
             } else {
                 runner::stop_all(app);
+                accounts::cancel(app);
             }
         }
     });

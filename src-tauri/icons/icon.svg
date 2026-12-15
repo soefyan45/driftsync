@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="1024" height="1024">
+  <!-- driftsync "Drift" mark: three waves moving right, the last one arriving -->
+  <rect x="0" y="0" width="160" height="160" rx="36" fill="#2F6FDB"/>
+  <g fill="none" stroke-linecap="round" stroke-width="11">
+    <path d="M 36 56 Q 58 40 80 56 T 124 56" stroke="#82A9E9"/>
+    <path d="M 36 80 Q 58 64 80 80 T 124 80" stroke="#C1D4F4"/>
+    <path d="M 36 104 Q 58 88 80 104 L 110 104" stroke="#FFFFFF"/>
+  </g>
+  <path d="M 127 104 L 109 92 L 109 116 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+</svg>

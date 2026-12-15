@@ -49,17 +49,33 @@ impl Default for Pair {
     }
 }
 
+/// Display metadata for a Google Drive rclone remote. Never holds credentials:
+/// client id/secret and tokens live only in rclone.conf.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Account {
+    /// rclone remote name, e.g. `gdrive`.
+    pub remote: String,
+    /// Label shown in the UI (often the Google address).
+    pub name: String,
+    /// `drive.file` or `drive`; empty when unknown (remote made outside the app).
+    pub scope: String,
+    /// `own`, `shared` or `reused`; empty when unknown.
+    pub client: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Config {
     /// rclone binary (looked up in PATH unless absolute).
     pub rclone: String,
     pub pairs: Vec<Pair>,
+    pub accounts: Vec<Account>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { rclone: "rclone".into(), pairs: Vec::new() }
+        Self { rclone: "rclone".into(), pairs: Vec::new(), accounts: Vec::new() }
     }
 }
 

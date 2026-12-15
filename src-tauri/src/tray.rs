@@ -144,35 +144,48 @@ pub fn icon(state: TrayState) -> Image<'static> {
 
 const WHITE: [f32; 3] = [255.0, 255.0, 255.0];
 
+/// One round silhouette for every state (it never jumps in the panel):
+/// green with a check, blue with two sync arrows, red with "!".
 fn sample(state: TrayState, x: f32, y: f32) -> Option<[f32; 3]> {
     let (cx, cy) = (32.0, 32.0);
+    if dist(x, y, cx, cy) > 30.0 {
+        return None;
+    }
     match state {
         TrayState::Ok => {
-            if dist(x, y, cx, cy) > 29.0 {
-                return None;
-            }
-            let check = seg(x, y, 17.0, 33.0, 27.0, 43.0) < 3.6 || seg(x, y, 27.0, 43.0, 46.0, 22.0) < 3.6;
-            Some(if check { WHITE } else { [46.0, 158.0, 91.0] })
+            let glyph = seg(x, y, 18.0, 33.0, 27.5, 42.5) < 3.8 || seg(x, y, 27.5, 42.5, 46.0, 23.0) < 3.8;
+            Some(if glyph { WHITE } else { [46.0, 158.0, 91.0] })
         }
         TrayState::Syncing => {
-            if dist(x, y, cx, cy) > 29.0 {
-                return None;
-            }
             let d = dist(x, y, cx, cy);
-            // angle 0 = right, counter-clockwise positive (screen y flipped)
-            let a = (cy - y).atan2(x - cx).to_degrees();
-            let ring = (d - 15.0).abs() < 3.0 && !(-10.0..60.0).contains(&a);
-            let head = in_tri(x, y, (39.5, 29.0), (54.5, 29.0), (47.0, 39.0));
-            Some(if ring || head { WHITE } else { [47.0, 111.0, 219.0] })
+            // Angle in degrees, 0 = right, counter-clockwise positive (screen y flipped).
+            let a = (cy - y).atan2(x - cx).to_degrees().rem_euclid(360.0);
+            let on_ring = (d - 14.0).abs() < 3.0;
+            let arcs = on_ring && ((20.0..150.0).contains(&a) || (200.0..330.0).contains(&a));
+            let heads = in_tri_pts(x, y, head(150.0)) || in_tri_pts(x, y, head(330.0));
+            Some(if arcs || heads { WHITE } else { [47.0, 111.0, 219.0] })
         }
         TrayState::Failed => {
-            if !in_tri(x, y, (32.0, 4.0), (61.0, 57.0), (3.0, 57.0)) {
-                return None;
-            }
-            let bang = seg(x, y, 32.0, 21.0, 32.0, 38.0) < 3.6 || dist(x, y, 32.0, 47.5) < 3.8;
-            Some(if bang { [40.0, 30.0, 0.0] } else { [232.0, 166.0, 0.0] })
+            let glyph = seg(x, y, 32.0, 17.0, 32.0, 36.0) < 3.8 || dist(x, y, 32.0, 46.0) < 4.2;
+            Some(if glyph { WHITE } else { [210.0, 60.0, 52.0] })
         }
     }
+}
+
+/// Arrow head at the counter-clockwise end of an arc (radius 14) at angle `deg`.
+fn head(deg: f32) -> [(f32, f32); 3] {
+    let t = deg.to_radians();
+    let (px, py) = (32.0 + 14.0 * t.cos(), 32.0 - 14.0 * t.sin());
+    // Counter-clockwise tangent in screen coordinates.
+    let (dx, dy) = (-t.sin(), -t.cos());
+    let (nx, ny) = (dy, -dx);
+    let tip = (px + dx * 6.0, py + dy * 6.0);
+    let base = (px - dx * 3.0, py - dy * 3.0);
+    [tip, (base.0 + nx * 7.0, base.1 + ny * 7.0), (base.0 - nx * 7.0, base.1 - ny * 7.0)]
+}
+
+fn in_tri_pts(x: f32, y: f32, p: [(f32, f32); 3]) -> bool {
+    in_tri(x, y, p[0], p[1], p[2])
 }
 
 fn dist(x: f32, y: f32, ax: f32, ay: f32) -> f32 {

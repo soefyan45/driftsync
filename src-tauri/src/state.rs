@@ -121,6 +121,8 @@ pub struct Shared {
     pub tray_state: Mutex<Option<tray::TrayState>>,
     /// Last text put on the tray menu's status line (set only when it changes).
     pub tray_text: Mutex<String>,
+    /// The running rclone sign-in (one at a time): remote name and process.
+    pub auth: Mutex<Option<(String, Child)>>,
 }
 
 fn state_file() -> std::path::PathBuf {
@@ -158,6 +160,7 @@ impl Shared {
             stopping: Mutex::new(HashSet::new()),
             tray_state: Mutex::new(None),
             tray_text: Mutex::new(String::new()),
+            auth: Mutex::new(None),
         }
     }
 
