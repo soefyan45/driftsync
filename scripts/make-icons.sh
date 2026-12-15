@@ -26,4 +26,6 @@ convert "$tmp/logo.png" -resize 512x512 PNG32:"$dir/icon.png"
 convert "$tmp/logo.png" -resize 256x256 PNG32:"$dir/128x128@2x.png"
 convert "$tmp/logo.png" -resize 128x128 PNG32:"$dir/128x128.png"
 convert "$tmp/logo-small.png" -resize 32x32 PNG32:"$dir/32x32.png"
+# Tray icon base (raw 64x64 RGBA, embedded by src-tauri/src/tray.rs; the status badge is drawn there).
+convert "$tmp/logo-small.png" -resize 64x64 -depth 8 RGBA:"$dir/tray-base.rgba"
 echo "icons written to $dir"

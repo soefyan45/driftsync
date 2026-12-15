@@ -1,4 +1,4 @@
-//! Tray icon (✓ / ⟳ / ⚠) drawn at run time, plus its menu.
+//! Tray icon (logo with a ✓ / ⟳ / ! badge) drawn at run time, plus its menu.
 //! On Linux (AppIndicator) a left click opens the menu, so "Open driftsync" is the
 //! way to show the window; the click handler still works on other platforms.
 use tauri::{
@@ -112,31 +112,56 @@ pub fn refresh(app: &AppHandle) {
     }
 }
 
+/// The small driftsync logo (64x64 RGBA, made by scripts/make-icons.sh).
+const BASE: &[u8; N * N * 4] = include_bytes!("../icons/tray-base.rgba");
+/// Status badge in the bottom-right corner, with a transparent gap around it.
+const BADGE_C: f32 = 50.0;
+const BADGE_R: f32 = 13.0;
+const BADGE_GAP: f32 = 2.0;
+
+/// Logo with a status badge: green check, blue sync arrows or red "!".
 pub fn icon(state: TrayState) -> Image<'static> {
-    let mut buf = vec![0u8; N * N * 4];
+    let mut buf = BASE.to_vec();
     const SS: usize = 4; // 4x4 supersampling for smooth edges
+    let reach = BADGE_R + BADGE_GAP + 1.0;
     for y in 0..N {
         for x in 0..N {
-            let (mut r, mut g, mut b, mut cov) = (0f32, 0f32, 0f32, 0f32);
+            let (cx, cy) = (x as f32 + 0.5, y as f32 + 0.5);
+            if dist(cx, cy, BADGE_C, BADGE_C) > reach {
+                continue; // untouched logo pixel
+            }
+            let i = (y * N + x) * 4;
+            let base = [BASE[i] as f32, BASE[i + 1] as f32, BASE[i + 2] as f32, BASE[i + 3] as f32 / 255.0];
+            // Premultiplied sums so transparent subsamples blend correctly.
+            let (mut r, mut g, mut b, mut a) = (0f32, 0f32, 0f32, 0f32);
             for sy in 0..SS {
                 for sx in 0..SS {
                     let px = x as f32 + (sx as f32 + 0.5) / SS as f32;
                     let py = y as f32 + (sy as f32 + 0.5) / SS as f32;
-                    if let Some(c) = sample(state, px, py) {
-                        r += c[0];
-                        g += c[1];
-                        b += c[2];
-                        cov += 1.0;
-                    }
+                    let d = dist(px, py, BADGE_C, BADGE_C);
+                    let (c, alpha) = if d <= BADGE_R {
+                        // Draw the status glyph scaled into the badge (sample works on a 64 grid).
+                        let k = 30.0 / BADGE_R;
+                        let c = sample(state, 32.0 + (px - BADGE_C) * k, 32.0 + (py - BADGE_C) * k).unwrap_or(WHITE);
+                        (c, 1.0)
+                    } else if d <= BADGE_R + BADGE_GAP {
+                        ([0.0; 3], 0.0)
+                    } else {
+                        ([base[0], base[1], base[2]], base[3])
+                    };
+                    r += c[0] * alpha;
+                    g += c[1] * alpha;
+                    b += c[2] * alpha;
+                    a += alpha;
                 }
             }
-            if cov > 0.0 {
-                let i = (y * N + x) * 4;
-                buf[i] = (r / cov) as u8;
-                buf[i + 1] = (g / cov) as u8;
-                buf[i + 2] = (b / cov) as u8;
-                buf[i + 3] = (cov / (SS * SS) as f32 * 255.0) as u8;
+            let n = (SS * SS) as f32;
+            if a > 0.0 {
+                buf[i] = (r / a) as u8;
+                buf[i + 1] = (g / a) as u8;
+                buf[i + 2] = (b / a) as u8;
             }
+            buf[i + 3] = (a / n * 255.0).round() as u8;
         }
     }
     Image::new_owned(buf, N as u32, N as u32)
