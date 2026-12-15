@@ -1,5 +1,5 @@
 //! Runs rclone: one-way sync with dated backup-dir, version pruning, restore.
-//! Safety rules mirror ~/.local/bin/pego-backup.
+//! Safety: one-way sync, dated backup-dir, max-delete cap, refuse an empty source.
 use chrono::{DateTime, Duration, Local};
 use serde::Deserialize;
 use std::{

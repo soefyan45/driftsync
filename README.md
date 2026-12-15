@@ -46,8 +46,8 @@ rclone sync <source> <dest>/current \
 - After a successful sync, version folders older than `keepDays` are purged, judged by
   the date in their name (not file mtimes). `keepDays: 0` disables pruning.
 - One run per pair: an in-app guard plus a flock on
-  `~/.local/state/driftsync/<id>.lock` and the optional `extraLock` (the Pego pair holds
-  `~/.local/state/pego-backup/lock`, so it never overlaps the old systemd timer).
+  `~/.local/state/driftsync/<id>.lock` and the optional `extraLock` (e.g. the lock file of
+  another backup script, so the two never run at the same time).
 - Progress comes from rclone's JSON `stats` lines (bytes, speed, ETA, files, errors).
 
 **Restore** copies a version folder (or `current`) to
@@ -74,7 +74,7 @@ screen is in Testing, Google expires the sign-in after 7 days: publish the app.
 
 | Path | What |
 | --- | --- |
-| `~/.config/driftsync/config.json` | pairs (created on first run with `~/Pego` → `gdrive:Pego-backup`) |
+| `~/.config/driftsync/config.json` | pairs and account labels (created empty on first run) |
 | `~/.local/state/driftsync/state.json` | last sync / restore per pair |
 | `~/.local/state/driftsync/<id>.log` | run log (rotated at 5 MB) |
 | `~/.config/autostart/driftsync.desktop` | login autostart (toggle in the window) |
@@ -113,3 +113,7 @@ value. Enable it once per clone:
 ```bash
 ./scripts/git-hooks/install.sh
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Icons from [Lucide](https://lucide.dev) (ISC).

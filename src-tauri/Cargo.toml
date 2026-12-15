@@ -3,6 +3,8 @@ name = "driftsync"
 version = "0.1.0"
 description = "Back up local folders to Google Drive with rclone"
 edition = "2021"
+license = "MIT"
+repository = "https://github.com/soefyan45/driftsync"
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }

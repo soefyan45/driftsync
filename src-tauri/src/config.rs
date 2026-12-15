@@ -79,21 +79,9 @@ impl Default for Config {
     }
 }
 
-/// First run: the pair that mirrors ~/.local/bin/pego-backup.
+/// First run: no pairs yet; the window opens on "Back up your first folder".
 fn initial() -> Config {
-    Config {
-        pairs: vec![Pair {
-            id: "pego".into(),
-            name: "Pego".into(),
-            source: "~/Pego".into(),
-            dest: "gdrive:Pego-backup".into(),
-            excludes: vec!["/downloads/**".into(), "*.tmp".into(), "*~".into()],
-            require_glob: Some("*/project.json".into()),
-            extra_lock: Some("~/.local/state/pego-backup/lock".into()),
-            ..Pair::default()
-        }],
-        ..Config::default()
-    }
+    Config::default()
 }
 
 fn file() -> std::path::PathBuf {
