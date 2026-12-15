@@ -4,6 +4,7 @@
   import Icon from './lib/Icon.svelte';
   import Logo from './lib/Logo.svelte';
   import Toggle from './lib/Toggle.svelte';
+  import WindowControls from './lib/WindowControls.svelte';
   import PairCard from './lib/PairCard.svelte';
   import PairForm from './lib/PairForm.svelte';
   import VersionsDialog from './lib/VersionsDialog.svelte';
@@ -91,11 +92,12 @@
   });
 </script>
 
-<header class="app-header">
+<!-- The window has no OS title bar: this header is the drag area and holds the window buttons. -->
+<header class="app-header" data-tauri-drag-region>
   <Logo size={34} />
-  <div class="app-title grow">
-    <h1>driftsync</h1>
-    <p>
+  <div class="app-title grow" data-tauri-drag-region>
+    <h1 data-tauri-drag-region>driftsync</h1>
+    <p data-tauri-drag-region>
       {#if pairs.length}
         {pairs.length} {pairs.length === 1 ? 'folder' : 'folders'} backed up to Google Drive
       {:else}
@@ -103,18 +105,21 @@
       {/if}
     </p>
   </div>
-  <div class="theme-switch" role="group" aria-label="Theme">
-    {#each [['system', 'monitor', 'Follow the system'], ['light', 'sun', 'Light'], ['dark', 'moon', 'Dark']] as [value, icon, title] (value)}
-      <button class:on={theme === value} {title} aria-label={title} onclick={() => setTheme(value)}><Icon name={icon} size={15} /></button>
-    {/each}
+  <div class="header-tools" data-tauri-drag-region>
+    <div class="theme-switch" role="group" aria-label="Theme">
+      {#each [['system', 'monitor', 'Follow the system'], ['light', 'sun', 'Light'], ['dark', 'moon', 'Dark']] as [value, icon, title] (value)}
+        <button class:on={theme === value} {title} aria-label={title} onclick={() => setTheme(value)}><Icon name={icon} size={15} /></button>
+      {/each}
+    </div>
+    <span class="divider"></span>
+    <Toggle checked={autostart} label="Start at login" onchange={toggleAutostart} />
+    {#if tab === 'backups'}
+      <button class="btn btn-primary" onclick={() => (editing = {})}><Icon name="plus" size={16} />Add pair</button>
+    {:else}
+      <button class="btn btn-primary" onclick={() => (accountDialog = { reconnect: '' })}><Icon name="plus" size={16} />Add account</button>
+    {/if}
   </div>
-  <span class="divider"></span>
-  <Toggle checked={autostart} label="Start at login" onchange={toggleAutostart} />
-  {#if tab === 'backups'}
-    <button class="btn btn-primary" onclick={() => (editing = {})}><Icon name="plus" size={16} />Add pair</button>
-  {:else}
-    <button class="btn btn-primary" onclick={() => (accountDialog = { reconnect: '' })}><Icon name="plus" size={16} />Add account</button>
-  {/if}
+  <WindowControls />
 </header>
 
 <nav class="tabs">

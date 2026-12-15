@@ -163,12 +163,33 @@ button, input, textarea, select { font: inherit; color: inherit; }
 /* ---------------------------------------------------------------- header, tabs, strip */
 .app-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 16px 24px;
+  padding: 12px 12px 12px 20px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
+  user-select: none;
+  -webkit-user-select: none;
 }
+.app-title { min-width: 0; }
+.app-title p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-tools { order: 1; display: flex; align-items: center; gap: 12px; }
+.window-controls { order: 2; display: flex; gap: 6px; margin-left: 4px; }
+.window-controls button {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.window-controls button:hover { background: var(--border); color: var(--text); }
+.window-controls button.close:hover { background: var(--danger); color: #fff; }
 .app-title h1 { font-size: 16px; font-weight: 700; line-height: 1.25; }
 .app-title p { font-size: 12px; color: var(--text-muted); }
 .divider { width: 1px; height: 20px; background: var(--border); flex: none; }
@@ -279,9 +300,9 @@ main.list { display: flex; flex-direction: column; gap: 16px; padding: 24px; }
 .alert.ok .icon { color: var(--ok); }
 .alert.info { border: 1px solid var(--border); color: var(--text-muted); font-size: 12px; }
 .alert .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
-.card-foot { display: flex; align-items: center; gap: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
+.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; padding-top: 14px; border-top: 1px solid var(--border); }
 .meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.meta.first { width: 280px; }
+.meta.first { flex: 0 1 280px; }
 .meta .label { font-size: 12px; color: var(--text-muted); }
 .meta .value { font-size: 13px; font-weight: 500; }
 .foot-actions { margin-left: auto; display: flex; gap: 4px; }
@@ -435,3 +456,41 @@ textarea.input { height: auto; padding: 10px 12px; font-family: var(--mono); fon
 .storage .numbers { display: flex; justify-content: space-between; font-size: 12px; }
 .used-by { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-muted); }
 .popover-anchor { position: relative; }
+
+/* ---------------------------------------------------------------- narrow windows (down to phone width) */
+@media (max-width: 760px) {
+  .header-tools { order: 3; flex-basis: 100%; justify-content: space-between; gap: 8px; }
+  .header-tools .divider { display: none; }
+}
+
+@media (max-width: 600px) {
+  .app-header { padding: 10px 10px 10px 14px; gap: 10px; }
+  .tabs { padding: 0 14px; gap: 18px; }
+  .strip { padding: 10px 14px; flex-wrap: wrap; }
+  main.list { padding: 12px; gap: 12px; }
+  .card { padding: 16px; gap: 14px; }
+  .card-top { flex-wrap: wrap; gap: 12px; }
+  .card-actions { order: 3; width: 100%; padding-left: 52px; }
+  .meta.first { flex: 1 1 100%; }
+  .foot-actions { margin-left: -8px; width: 100%; }
+  .progress-numbers { flex-direction: column; align-items: flex-start; gap: 2px; }
+  .empty { padding: 48px 16px 56px; }
+  .overlay { padding: 8px; }
+  .dialog.narrow { margin-top: 24px; }
+  .dialog-head { padding: 14px 12px 12px 16px; }
+  .dialog-body { padding: 16px; gap: 16px; }
+  .dialog-foot { padding: 12px 16px; flex-wrap: wrap; }
+  .confirm-body { padding: 18px 16px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .stepper { gap: 6px; }
+  .stepper .step:not(.current) { font-size: 0; gap: 0; }
+  .versions { padding: 8px; }
+  .v-row { padding: 6px 8px; gap: 8px; }
+  .v-row .time { width: auto; }
+  .v-note { padding: 12px 16px; }
+}
+
+@media (max-width: 400px) {
+  .toggle { font-size: 12px; }
+  .header-tools .btn-primary { padding: 0 12px 0 10px; }
+}

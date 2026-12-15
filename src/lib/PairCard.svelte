@@ -38,7 +38,7 @@
     const t = when(last.started);
     if (last.result === 'failed') return `${t} · failed`;
     if (!last.files && !last.deletes) return `${t} · ${last.checks} files checked, nothing changed`;
-    return `${t} · ${last.files} files, ${bytes(last.bytes)}`;
+    return `${t} · ${last.files} ${last.files === 1 ? 'file' : 'files'}, ${bytes(last.bytes)}`;
   });
 
   // Show the last restore result for an hour after it finished.

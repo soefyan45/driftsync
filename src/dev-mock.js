@@ -75,6 +75,7 @@ const handlers = {
     return id;
   },
   'plugin:event|unlisten': () => null,
+  'plugin:window|is_maximized': () => false,
 };
 
 window.__TAURI_INTERNALS__ = {
