@@ -47,3 +47,11 @@ export function versionLabel(v) {
   const d = new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]);
   return new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(d);
 }
+
+/** Progress percent: bytes when there is something to upload, otherwise the check pass. */
+export function percent(p) {
+  if (!p) return 0;
+  if (p.totalBytes > 0) return Math.min(100, (p.bytes / p.totalBytes) * 100);
+  if (p.totalChecks > 0) return Math.min(100, (p.checks / p.totalChecks) * 100);
+  return 0;
+}

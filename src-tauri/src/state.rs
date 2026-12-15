@@ -119,6 +119,8 @@ pub struct Shared {
     pub children: Mutex<HashMap<String, Child>>,
     pub stopping: Mutex<HashSet<String>>,
     pub tray_state: Mutex<Option<tray::TrayState>>,
+    /// Last text put on the tray menu's status line (set only when it changes).
+    pub tray_text: Mutex<String>,
 }
 
 fn state_file() -> std::path::PathBuf {
@@ -155,6 +157,7 @@ impl Shared {
             children: Mutex::new(HashMap::new()),
             stopping: Mutex::new(HashSet::new()),
             tray_state: Mutex::new(None),
+            tray_text: Mutex::new(String::new()),
         }
     }
 
@@ -284,6 +287,60 @@ impl Shared {
             tray::TrayState::Failed
         } else {
             tray::TrayState::Ok
+        }
+    }
+}
+
+impl Progress {
+    /// Bytes when there is something to upload, otherwise the check pass.
+    pub fn percent(&self) -> u64 {
+        if self.total_bytes > 0 {
+            (self.bytes * 100 / self.total_bytes).min(100)
+        } else if self.total_checks > 0 {
+            (self.checks * 100 / self.total_checks).min(100)
+        } else {
+            0
+        }
+    }
+}
+
+impl Shared {
+    /// One line for the tray menu: what is running, else what failed, else all good.
+    pub fn status_line(&self) -> String {
+        let cfg = self.config.lock().unwrap();
+        let rt = self.rt.lock().unwrap();
+        let mut running = Vec::new();
+        let mut failed = Vec::new();
+        for p in &cfg.pairs {
+            let Some(r) = rt.get(&p.id) else { continue };
+            match r.status {
+                Status::Syncing | Status::Restoring => {
+                    let verb = if r.status == Status::Restoring { "restore " } else { "" };
+                    let detail = match &r.progress {
+                        Some(pr) => {
+                            let eta = match pr.eta {
+                                Some(e) if e >= 60.0 => format!(" · ETA {} mnt", (e / 60.0).round() as u64),
+                                Some(_) => " · ETA <1 mnt".to_string(),
+                                None => String::new(),
+                            };
+                            format!("{}%{eta}", pr.percent())
+                        }
+                        None => "menyiapkan…".to_string(),
+                    };
+                    running.push(format!("{}: {verb}{detail}", p.name));
+                }
+                Status::Failed => failed.push(p.name.clone()),
+                Status::Idle => {}
+            }
+        }
+        if !running.is_empty() {
+            format!("⟳ {}", running.join(" | "))
+        } else if !failed.is_empty() {
+            format!("⚠ Gagal: {}", failed.join(", "))
+        } else if cfg.pairs.is_empty() {
+            "Belum ada pasangan".into()
+        } else {
+            "✓ Semua backup terbaru".into()
         }
     }
 }

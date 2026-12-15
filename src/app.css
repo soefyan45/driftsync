@@ -165,3 +165,21 @@ summary { cursor: pointer; font-weight: 500; }
 .dialog.confirm { width: min(440px, 100%); margin-top: 80px; }
 .confirm-msg { margin: 0; font-weight: 500; }
 .overlay:has(.confirm) { z-index: 20; }
+
+.running {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 24px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--card));
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 67px;
+  z-index: 1;
+  font-variant-numeric: tabular-nums;
+}
+.running-item { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.running-bar { width: 160px; height: 6px; background: var(--code); border-radius: 99px; overflow: hidden; }
+.running-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.4s ease; }
+.spin { display: inline-block; color: var(--accent); animation: spin 1.2s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

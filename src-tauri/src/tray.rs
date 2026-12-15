@@ -4,6 +4,7 @@
 use tauri::{
     image::Image,
     menu::{Menu, MenuItem, PredefinedMenuItem},
+    Wry,
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Manager,
 };
@@ -19,6 +20,9 @@ pub enum TrayState {
 
 const N: usize = 64;
 
+/// The disabled first menu line that shows progress or the overall state.
+pub struct StatusItem(pub MenuItem<Wry>);
+
 pub fn show_main(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.show();
@@ -28,11 +32,16 @@ pub fn show_main(app: &AppHandle) {
 }
 
 pub fn build(app: &AppHandle) -> tauri::Result<()> {
+    let line = app.state::<Shared>().status_line();
+    let status = MenuItem::with_id(app, "status", &line, false, None::<&str>)?;
+    *app.state::<Shared>().tray_text.lock().unwrap() = line;
+    let sep0 = PredefinedMenuItem::separator(app)?;
     let open = MenuItem::with_id(app, "open", "Buka driftsync", true, None::<&str>)?;
     let sync_all = MenuItem::with_id(app, "sync_all", "Sync semua sekarang", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
     let quit = MenuItem::with_id(app, "quit", "Keluar", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &sync_all, &sep, &quit])?;
+    let menu = Menu::with_items(app, &[&status, &sep0, &open, &sync_all, &sep, &quit])?;
+    app.manage(StatusItem(status));
 
     let initial = app.state::<Shared>().tray_state();
     *app.state::<Shared>().tray_state.lock().unwrap() = Some(initial);
@@ -73,9 +82,23 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
-/// Swap the icon only when the aggregate state changes.
+/// Update the status line and swap the icon, each only when it changes.
 pub fn refresh(app: &AppHandle) {
     let shared = app.state::<Shared>();
+    let line = shared.status_line();
+    let changed = {
+        let mut last = shared.tray_text.lock().unwrap();
+        let changed = *last != line;
+        if changed {
+            *last = line.clone();
+        }
+        changed
+    };
+    if changed {
+        if let Some(item) = app.try_state::<StatusItem>() {
+            let _ = item.0.set_text(&line);
+        }
+    }
     let now = shared.tray_state();
     {
         let mut last = shared.tray_state.lock().unwrap();

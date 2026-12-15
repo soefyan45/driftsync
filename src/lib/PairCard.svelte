@@ -1,7 +1,7 @@
 <script>
   import * as api from './api.js';
   import Confirm from './Confirm.svelte';
-  import { bytes, duration, when, elapsed, versionLabel } from './format.js';
+  import { bytes, duration, when, elapsed, versionLabel, percent } from './format.js';
 
   let { view, onEdit } = $props();
 
@@ -10,13 +10,8 @@
   let pair = $derived(view.pair);
   let busy = $derived(view.status === 'syncing' || view.status === 'restoring');
   let p = $derived(view.progress);
-  // Bytes when there is something to upload, otherwise the check pass (comparing files).
-  let pct = $derived(
-    !p ? 0
-    : p.totalBytes > 0 ? Math.min(100, (p.bytes / p.totalBytes) * 100)
-    : p.totalChecks > 0 ? Math.min(100, (p.checks / p.totalChecks) * 100)
-    : 0
-  );
+  let pct = $derived(percent(p));
+
   let last = $derived(view.lastSync);
   let restore = $derived(view.lastRestore);
 
