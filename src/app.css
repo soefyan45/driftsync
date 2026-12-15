@@ -17,8 +17,9 @@
   background: var(--bg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Theme: data-theme on <html> is "light", "dark" or absent (follow the system). */
+:root { color-scheme: light; }
+:root[data-theme='dark'] {
     --bg: #15181e;
     --card: #1e222a;
     --text: #e6e9ef;
@@ -26,6 +27,18 @@
     --border: #2e3440;
     --accent: #5b8ff0;
     --code: #272c36;
+    color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+      --bg: #15181e;
+      --card: #1e222a;
+      --text: #e6e9ef;
+      --muted: #9099ab;
+      --border: #2e3440;
+      --accent: #5b8ff0;
+      --code: #272c36;
+      color-scheme: dark;
   }
 }
 
@@ -183,3 +196,8 @@ summary { cursor: pointer; font-weight: 500; }
 .running-bar span { display: block; height: 100%; background: var(--accent); transition: width 0.4s ease; }
 .spin { display: inline-block; color: var(--accent); animation: spin 1.2s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+.theme { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.theme button { border: none; border-radius: 0; padding: 5px 10px; background: var(--card); color: var(--muted); }
+.theme button + button { border-left: 1px solid var(--border); }
+.theme button.on { background: var(--accent); color: var(--accent-text); }

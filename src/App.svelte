@@ -9,6 +9,18 @@
   let autostart = $state(false);
   let editing = $state(null); // pair object being edited, or {} for a new one
   let error = $state('');
+  let theme = $state(localStorage.getItem('theme') || 'system');
+
+  function setTheme(t) {
+    theme = t;
+    if (t === 'system') {
+      localStorage.removeItem('theme');
+      delete document.documentElement.dataset.theme;
+    } else {
+      localStorage.setItem('theme', t);
+      document.documentElement.dataset.theme = t;
+    }
+  }
   // Pairs syncing or restoring right now, for the summary strip.
   let running = $derived(pairs.filter((v) => v.status === 'syncing' || v.status === 'restoring'));
 
@@ -34,6 +46,11 @@
     <span class="muted">back up folders to Google Drive with rclone</span>
   </div>
   <div class="actions">
+    <div class="theme" role="group" aria-label="Theme">
+      {#each [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']] as [value, label] (value)}
+        <button class:on={theme === value} onclick={() => setTheme(value)}>{label}</button>
+      {/each}
+    </div>
     <label class="toggle">
       <input type="checkbox" checked={autostart} onchange={toggleAutostart} />
       Start at login
